@@ -1,0 +1,462 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>冪次法（Power Method）數學筆記解析</title>
+    <style>
+        :root {
+            --bg: #0b1120;
+            --card: #151d30;
+            --gold: #d4a853;
+            --accent: #4fc3f7;
+            --teal: #2ec4b6;
+            --text: #e8e8e8;
+            --muted: #7a8ba8;
+            --border: #1e2d4a;
+            --green: #66bb6a;
+            --orange: #ffa726;
+            --pink: #f06292;
+        }
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Segoe UI', -apple-system, sans-serif; background: var(--bg); color: var(--text); line-height: 1.8; }
+
+        .hero {
+            background: linear-gradient(135deg, #0a1628 0%, #1a237e 40%, #151d30 100%);
+            padding: 50px 20px;
+            text-align: center;
+            border-bottom: 3px solid var(--accent);
+        }
+        .hero h1 { font-size: 2em; color: var(--accent); letter-spacing: 2px; margin-bottom: 6px; }
+        .hero .sub { font-size: 1.15em; color: var(--text); margin-bottom: 4px; }
+        .hero .date { margin-top: 10px; color: var(--muted); font-size: 0.88em; }
+
+        .container { max-width: 960px; margin: 0 auto; padding: 30px 20px; }
+
+        section {
+            background: var(--card);
+            border-radius: 12px;
+            padding: 28px;
+            margin-bottom: 24px;
+            border: 1px solid var(--border);
+        }
+        section h2 {
+            color: var(--accent);
+            font-size: 1.3em;
+            margin-bottom: 16px;
+            padding-bottom: 8px;
+            border-bottom: 2px solid var(--border);
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        section h2 .icon { font-size: 1.3em; }
+
+        .photo-container {
+            text-align: center;
+            margin: 16px 0;
+        }
+        .photo-container img {
+            max-width: 100%;
+            max-height: 600px;
+            border-radius: 10px;
+            border: 2px solid var(--border);
+            box-shadow: 0 4px 20px rgba(0,0,0,0.4);
+        }
+        .photo-caption {
+            color: var(--muted);
+            font-size: 0.85em;
+            margin-top: 8px;
+        }
+
+        .formula-block {
+            background: #0d1526;
+            border-left: 4px solid var(--accent);
+            padding: 16px 20px;
+            margin: 14px 0;
+            border-radius: 0 8px 8px 0;
+            font-family: 'Cambria Math', 'Times New Roman', serif;
+            font-size: 1.05em;
+            overflow-x: auto;
+        }
+
+        .step-list {
+            list-style: none;
+            counter-reset: step;
+            padding: 0;
+        }
+        .step-list li {
+            counter-increment: step;
+            padding: 12px 16px 12px 56px;
+            margin: 10px 0;
+            background: #0d1526;
+            border-radius: 8px;
+            position: relative;
+            border: 1px solid var(--border);
+        }
+        .step-list li::before {
+            content: counter(step);
+            position: absolute;
+            left: 14px;
+            top: 12px;
+            background: var(--accent);
+            color: #0b1120;
+            width: 28px;
+            height: 28px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            font-size: 0.9em;
+        }
+
+        .analogy {
+            background: linear-gradient(135deg, #1a2744, #1e3a5f);
+            border: 1px solid var(--teal);
+            border-radius: 10px;
+            padding: 20px;
+            margin: 16px 0;
+        }
+        .analogy-title {
+            color: var(--teal);
+            font-weight: bold;
+            margin-bottom: 8px;
+            font-size: 1.05em;
+        }
+
+        .use-case-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 14px;
+            margin-top: 14px;
+        }
+        .use-case-card {
+            background: #0d1526;
+            border-radius: 10px;
+            padding: 18px;
+            text-align: center;
+            border: 1px solid var(--border);
+            transition: transform 0.2s;
+        }
+        .use-case-card:hover { transform: translateY(-3px); }
+        .use-case-card .emoji { font-size: 2em; margin-bottom: 8px; }
+        .use-case-card .title { color: var(--gold); font-weight: bold; margin-bottom: 4px; }
+        .use-case-card .desc { color: var(--muted); font-size: 0.88em; }
+
+        .highlight { color: var(--gold); font-weight: bold; }
+        .accent { color: var(--accent); }
+        .teal { color: var(--teal); }
+        .green { color: var(--green); }
+        .pink { color: var(--pink); }
+
+        .tag {
+            display: inline-block;
+            padding: 2px 10px;
+            border-radius: 12px;
+            font-size: 0.78em;
+            font-weight: bold;
+            margin-right: 6px;
+        }
+        .tag-math { background: #1a237e; color: #90caf9; }
+        .tag-algo { background: #1b5e20; color: #a5d6a7; }
+        .tag-svd { background: #4a148c; color: #ce93d8; }
+
+        .summary-box {
+            background: linear-gradient(135deg, #1a2744, #2d1a05);
+            border: 1px solid var(--gold);
+            border-radius: 10px;
+            padding: 20px;
+            margin-top: 14px;
+        }
+
+        .two-col {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 16px;
+        }
+        @media (max-width: 640px) {
+            .two-col { grid-template-columns: 1fr; }
+            .hero h1 { font-size: 1.5em; }
+        }
+
+        .divider {
+            border: none;
+            height: 1px;
+            background: var(--border);
+            margin: 18px 0;
+        }
+
+        footer {
+            text-align: center;
+            padding: 30px;
+            color: var(--muted);
+            font-size: 0.82em;
+        }
+    </style>
+</head>
+<body>
+
+<div class="hero">
+    <h1>冪次法（Power Method）</h1>
+    <div class="sub">白板數學筆記完整解析</div>
+    <div style="margin-top: 8px;">
+        <span class="tag tag-math">線性代數</span>
+        <span class="tag tag-algo">演算法</span>
+        <span class="tag tag-svd">SVD 奇異值分解</span>
+    </div>
+    <div class="date">2026-05-27</div>
+</div>
+
+<div class="container">
+
+    <!-- 原始照片 -->
+    <section>
+        <h2><span class="icon">📸</span> 原始白板筆記</h2>
+        <div class="photo-container">
+            <img src="whiteboard_power_method.jpg" alt="白板上的冪次法數學筆記">
+            <div class="photo-caption">白板手寫筆記 — 冪次法推導與演算法</div>
+        </div>
+    </section>
+
+    <!-- 總覽 -->
+    <section>
+        <h2><span class="icon">🎯</span> 這張白板在做什麼？</h2>
+        <p>這張白板記錄了 <span class="highlight">冪次法（Power Method）</span> 的數學推導與演算法步驟。這是一種用來找矩陣「最重要的方向」和「最大力量值」的方法，屬於 <span class="accent">SVD（奇異值分解）</span> 的核心計算。</p>
+
+        <div class="analogy">
+            <div class="analogy-title">用小學生能懂的方式來說：</div>
+            <p>想像你有一大堆數據（比如全班同學的身高和體重），把這些數據排成一個<span class="highlight">表格</span>（數學上叫「矩陣 X」）。這個演算法要找出三樣東西：</p>
+            <ul style="margin-top: 10px; padding-left: 20px;">
+                <li><span class="accent">σ₁（sigma）</span> — 這堆數據裡「最大的影響力有多強」</li>
+                <li><span class="teal">v̄₁</span> — 數據「最重要的方向」（像指南針指出最關鍵的方向）</li>
+                <li><span class="pink">ū₁</span> — 從另一個角度看到的「對應方向」</li>
+            </ul>
+        </div>
+    </section>
+
+    <!-- 白板上半部推導 -->
+    <section>
+        <h2><span class="icon">📐</span> 白板上半部 — 數學推導（2b）</h2>
+        <p>上半部在做<span class="highlight">收斂性證明</span>：證明「每重複一次計算，找到的方向會越來越接近正確答案」。</p>
+
+        <div class="formula-block">
+            <strong>核心推導：</strong><br><br>
+            x̃<sub>k+1</sub> · v̄<sub>i</sub> = (X · x̃<sub>k</sub> · ȳ<sub>i</sub>) / ‖X · x̃<sub>k</sub>‖<br><br>
+            展開後得到遞迴關係：<br>
+            r̄<sub>k+1</sub> = X · r̄<sub>k</sub> · (‖X · x̃<sub>k</sub>‖)<sup>-1</sup><br><br>
+            最終推導出比值 R：<br>
+            <strong>R = ‖r̄<sub>k+1</sub>‖ / ‖x̃<sub>k+1</sub> · v̄<sub>i</sub>‖ = ‖X<sup>k</sup> · r̄<sub>0</sub>‖ / ‖X<sup>k</sup> · x̃<sub>0</sub> · v̄<sub>i</sub>‖</strong>
+        </div>
+
+        <div class="analogy">
+            <div class="analogy-title">白話翻譯：</div>
+            <p>就像在證明「雪球一定會滾到最陡的路上，不會亂滾」。不管你一開始把雪球丟向哪裡，經過很多次之後，它一定會找到那條最陡的路。數學上，這叫做<span class="accent">「收斂」</span>。</p>
+        </div>
+    </section>
+
+    <!-- 演算法 -->
+    <section>
+        <h2><span class="icon">🔄</span> 白板下半部 — 演算法步驟</h2>
+        <p>白板下半部寫出了完整的演算法，我們來逐步解讀：</p>
+
+        <div class="formula-block">
+            <strong>Algorithm</strong> power_method(X, ε)<br>
+            <strong>Input：</strong>X（數據矩陣）, ε（精確度標準）<br>
+            <strong>Output：</strong>σ₁, v̄₁, ū₁
+        </div>
+
+        <ol class="step-list">
+            <li>
+                <strong class="accent">選一個起點</strong><br>
+                x̃₀ ← 隨機選一個單位向量（隨便指一個方向）
+            </li>
+            <li>
+                <strong class="accent">用矩陣「推」這個方向</strong><br>
+                ȳ<sub>k</sub> ← A · x<sub>k-1</sub><br>
+                <span class="muted" style="color: var(--muted);">其中 A = X<sup>T</sup>X，把數據表格和它的轉置相乘</span>
+            </li>
+            <li>
+                <strong class="accent">看看被推了多遠</strong><br>
+                α<sub>k</sub> ← max(|y<sub>ij</sub>|)（找出結果中最大的數字）
+            </li>
+            <li>
+                <strong class="accent">把方向縮回正常長度</strong><br>
+                x̃<sub>k</sub> ← ȳ<sub>k</sub> / α<sub>k</sub>（除以最大值，讓向量不會越來越大）
+            </li>
+            <li>
+                <strong class="accent">檢查：夠準了嗎？</strong><br>
+                如果 |α<sub>k</sub> - α<sub>k-1</sub>| &gt; ε → 回到步驟 2 繼續<br>
+                如果 |α<sub>k</sub> - α<sub>k-1</sub>| ≤ ε → 找到了！往下走
+            </li>
+            <li>
+                <strong class="accent">計算最終結果</strong><br>
+                v̄₁ ← x<sub>k</sub>（最重要的方向）<br>
+                σ₁ = √(v̄₁<sup>T</sup> A v̄₁ / v̄₁<sup>T</sup> v̄₁)（最大影響力 = √λ）<br>
+                ū₁ = X · v̄₁ / σ₁（對應方向）
+            </li>
+        </ol>
+
+        <div class="analogy">
+            <div class="analogy-title">用「找最高的人」來比喻：</div>
+            <p>想像你在一個很暗的教室裡，看不到任何人，但你有一個魔法手電筒：</p>
+            <ul style="margin-top: 8px; padding-left: 20px;">
+                <li><strong>隨便照一個方向</strong>（步驟 1：隨機起點）</li>
+                <li><strong>手電筒會自動稍微轉向最高的人</strong>（步驟 2-4：矩陣推動方向）</li>
+                <li><strong>每照一次，就離最高的人近一點</strong>（步驟 5：檢查收斂）</li>
+                <li><strong>照了很多次之後，手電筒就穩穩地對準最高的人了</strong>（步驟 6：找到答案）</li>
+            </ul>
+        </div>
+    </section>
+
+    <!-- 右邊備註 -->
+    <section>
+        <h2><span class="icon">✏️</span> 白板右側備註</h2>
+        <div class="formula-block">
+            find σ₁ = √λ
+        </div>
+        <p>這行寫在白板右邊，意思是：</p>
+        <p><span class="highlight">奇異值 σ₁</span> 等於 <span class="accent">特徵值 λ 的平方根</span>。</p>
+        <p style="margin-top: 8px;">因為我們實際上是對矩陣 A = X<sup>T</sup>X 做冪次法，找到的是 A 的最大特徵值 λ₁。而 X 的最大奇異值 σ₁ = √λ₁。這就是冪次法和 SVD 的橋樑。</p>
+    </section>
+
+    <!-- 三個輸出 -->
+    <section>
+        <h2><span class="icon">📦</span> 最終輸出：三個關鍵結果</h2>
+        <div class="two-col">
+            <div style="grid-column: 1 / -1;">
+                <div class="formula-block">
+                    Return: σ₁, v̄₁, ū₁
+                </div>
+            </div>
+        </div>
+        <table style="width: 100%; margin-top: 14px; border-collapse: collapse;">
+            <tr style="border-bottom: 2px solid var(--border);">
+                <th style="text-align: left; padding: 10px; color: var(--accent);">符號</th>
+                <th style="text-align: left; padding: 10px; color: var(--accent);">數學名稱</th>
+                <th style="text-align: left; padding: 10px; color: var(--accent);">白話解釋</th>
+            </tr>
+            <tr style="border-bottom: 1px solid var(--border);">
+                <td style="padding: 10px;"><span class="highlight">σ₁</span></td>
+                <td style="padding: 10px;">最大奇異值</td>
+                <td style="padding: 10px;">數據中「最大的影響力」有多強</td>
+            </tr>
+            <tr style="border-bottom: 1px solid var(--border);">
+                <td style="padding: 10px;"><span class="teal">v̄₁</span></td>
+                <td style="padding: 10px;">右奇異向量</td>
+                <td style="padding: 10px;">數據「最重要的方向」（從輸入端看）</td>
+            </tr>
+            <tr>
+                <td style="padding: 10px;"><span class="pink">ū₁</span></td>
+                <td style="padding: 10px;">左奇異向量</td>
+                <td style="padding: 10px;">數據「對應的方向」（從輸出端看）</td>
+            </tr>
+        </table>
+    </section>
+
+    <!-- 現實應用 -->
+    <section>
+        <h2><span class="icon">🌍</span> 這東西在現實中有什麼用？</h2>
+        <p>這是 <span class="highlight">SVD（奇異值分解）</span> 的核心計算方法，現實應用非常廣泛：</p>
+        <div class="use-case-grid">
+            <div class="use-case-card">
+                <div class="emoji">🔍</div>
+                <div class="title">Google 搜尋</div>
+                <div class="desc">找出最相關的網頁排名</div>
+            </div>
+            <div class="use-case-card">
+                <div class="emoji">🎬</div>
+                <div class="title">Netflix 推薦</div>
+                <div class="desc">猜你會喜歡什麼電影</div>
+            </div>
+            <div class="use-case-card">
+                <div class="emoji">📷</div>
+                <div class="title">照片壓縮</div>
+                <div class="desc">把大照片變小又不太模糊</div>
+            </div>
+            <div class="use-case-card">
+                <div class="emoji">🤖</div>
+                <div class="title">AI / ChatGPT</div>
+                <div class="desc">理解文字的意思與關聯</div>
+            </div>
+            <div class="use-case-card">
+                <div class="emoji">📊</div>
+                <div class="title">數據分析</div>
+                <div class="desc">從大量數據中找出關鍵趨勢</div>
+            </div>
+            <div class="use-case-card">
+                <div class="emoji">🔬</div>
+                <div class="title">科學研究</div>
+                <div class="desc">基因分析、氣象預報等領域</div>
+            </div>
+        </div>
+
+        <div class="summary-box" style="margin-top: 20px;">
+            <p style="font-size: 1.1em; text-align: center;">
+                簡單說：冪次法幫電腦從一大堆數據裡<br>
+                <span class="highlight" style="font-size: 1.3em;">「找出最重要的資訊」</span>
+            </p>
+        </div>
+    </section>
+
+    <!-- 完整符號表 -->
+    <section>
+        <h2><span class="icon">📖</span> 符號對照表</h2>
+        <table style="width: 100%; border-collapse: collapse;">
+            <tr style="border-bottom: 2px solid var(--border);">
+                <th style="text-align: left; padding: 10px; color: var(--accent);">符號</th>
+                <th style="text-align: left; padding: 10px; color: var(--accent);">讀法</th>
+                <th style="text-align: left; padding: 10px; color: var(--accent);">意思</th>
+            </tr>
+            <tr style="border-bottom: 1px solid var(--border);">
+                <td style="padding: 10px;">X</td>
+                <td style="padding: 10px;">—</td>
+                <td style="padding: 10px;">原始數據矩陣（你的表格）</td>
+            </tr>
+            <tr style="border-bottom: 1px solid var(--border);">
+                <td style="padding: 10px;">A = X<sup>T</sup>X</td>
+                <td style="padding: 10px;">—</td>
+                <td style="padding: 10px;">把表格和它的轉置相乘，得到一個方陣</td>
+            </tr>
+            <tr style="border-bottom: 1px solid var(--border);">
+                <td style="padding: 10px;">ε</td>
+                <td style="padding: 10px;">epsilon</td>
+                <td style="padding: 10px;">精確度標準（「夠接近了」的門檻）</td>
+            </tr>
+            <tr style="border-bottom: 1px solid var(--border);">
+                <td style="padding: 10px;">α<sub>k</sub></td>
+                <td style="padding: 10px;">alpha-k</td>
+                <td style="padding: 10px;">第 k 次迭代的最大值</td>
+            </tr>
+            <tr style="border-bottom: 1px solid var(--border);">
+                <td style="padding: 10px;">σ₁</td>
+                <td style="padding: 10px;">sigma-1</td>
+                <td style="padding: 10px;">最大奇異值（= √λ₁）</td>
+            </tr>
+            <tr style="border-bottom: 1px solid var(--border);">
+                <td style="padding: 10px;">λ</td>
+                <td style="padding: 10px;">lambda</td>
+                <td style="padding: 10px;">特徵值</td>
+            </tr>
+            <tr style="border-bottom: 1px solid var(--border);">
+                <td style="padding: 10px;">‖ · ‖</td>
+                <td style="padding: 10px;">norm</td>
+                <td style="padding: 10px;">向量的長度</td>
+            </tr>
+            <tr>
+                <td style="padding: 10px;">R</td>
+                <td style="padding: 10px;">—</td>
+                <td style="padding: 10px;">收斂比值（越來越小代表越來越準）</td>
+            </tr>
+        </table>
+    </section>
+
+</div>
+
+<footer>
+    數學筆記解析 — 2026-05-27<br>
+    Generated with Claude Code
+</footer>
+
+</body>
+</html>
